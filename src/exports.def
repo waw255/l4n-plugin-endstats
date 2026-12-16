@@ -1,0 +1,3 @@
+LIBRARY l4n_srcstats
+EXPORTS
+    GetL4NPluginInstance

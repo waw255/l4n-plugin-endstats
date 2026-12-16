@@ -1,0 +1,4 @@
+/build*/
+/Release/
+*.log
+/Statistical_Screen/
