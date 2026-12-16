@@ -3,6 +3,7 @@
 #include "bridge.h"
 #include "platform.h"
 #include "native_blocks.h"
+#include "review.h"
 #include <detours.h>
 #include <algorithm>
 #include <array>
@@ -95,7 +96,7 @@ bool Resolve() {
     game.localize=*reinterpret_cast<void**>(game.base+0x88b900);
     game.engine=*reinterpret_cast<void**>(game.base+0x735e3c);
     if(!game.surface || !game.localize || !game.engine) return false;
-    // The native renderer handles drawing; this plugin only needs text sizes.
+    game.engineVgui=Interface(L"engine.dll","VEngineVGui001");
     const auto surfaceBase=reinterpret_cast<std::uintptr_t>(GetModuleHandleW(L"vguimatsurface.dll"));
     if(!surfaceBase) return false;
     constexpr std::pair<size_t,size_t> surfaceSlots[]={{66,0x8670},{72,0x8770}};
@@ -206,6 +207,7 @@ srcstats::Snapshot Snapshot(void* root,void* kv) {
 }
 
 void __fastcall PrepareHook(void* root,void*) {
+    ResetReview();
     nativeRoot=nullptr;columnPairs.clear();
     if(!Readable(root,0x5a8) || At<int>(root,0x2a8)!=0 || !Resolve()) {prepare(root);return;}
     nativeRoot=root;building=root;cachedPlayerCount=-1;
@@ -369,7 +371,7 @@ bool __fastcall ReadBlockHook(void* root,void*,OriginalBlock* output,void* kv) {
     return true;
 }
 bool NativeBlocksAvailable(void* root) {
-    if(root!=nativeRoot || At<int>(root,0x2a8)!=0 || columnPairs.empty()) return false;
+    if(root!=nativeRoot || At<int>(root,0x2a8)!=0) return false;
     const int count=At<int>(root,0x1d8);
     return count>0 && count<1024 && Readable(At<OriginalBlock*>(root,0x1cc),
         sizeof(OriginalBlock)*static_cast<std::size_t>(count));
@@ -389,10 +391,12 @@ void __fastcall InitPositionsHook(void* root,void*,bool recalc) {
         const auto& block=blocks[i];
         end=std::max(end,block.count>0?block.players[std::min(block.count,4)-1].y+step:block.main.y+step);
     }
-    if(screenTall>0) At<float>(root,0x258)=static_cast<float>(static_cast<int>(end)/screenTall);
+    if(screenTall>0 && !columnPairs.empty()) At<float>(root,0x258)=static_cast<float>(static_cast<int>(end)/screenTall);
+    PrepareReview(root,blocks,count,columnPairs,recalc,StyleFont);
 }
 void __fastcall DrawBlockHook(void* root,void*,OriginalBlock* block,bool last) {
     if(NativeBlocksAvailable(root)) {
+        if(DrawReview(root,block,last,drawBlock)) return;
         const auto blocks=At<OriginalBlock*>(root,0x1cc);
         const auto count=static_cast<std::size_t>(At<int>(root,0x1d8));
         for(const auto& pair:columnPairs) if(pair.primary<count && pair.continuation<count && block==blocks+pair.continuation) {
@@ -410,6 +414,8 @@ void __fastcall DrawBlockHook(void* root,void*,OriginalBlock* block,bool last) {
         }
     }
     drawBlock(root,block,last);
+    RecordNativeScroll(root,block);
+    if(last && root==nativeRoot) DrawHint(root);
 }
 }
 
@@ -444,6 +450,6 @@ bool Game::Install(HMODULE module) {
     attach(prepare,PrepareHook);attach(memorial,MemorialHook);attach(readTemplate,TemplateHook);attach(readBlock,ReadBlockHook);
     attach(initPositions,InitPositionsHook);attach(drawBlock,DrawBlockHook);
     if(status!=NO_ERROR) {DetourTransactionAbort();Log("detour attach failed %ld",status);return false;}
-    status=DetourTransactionCommit();Log("native-four-row-columns hook transaction status=%ld (original Paint/input retained)",status);return status==NO_ERROR;
+    status=DetourTransactionCommit();Log("native columns and review hook transaction status=%ld",status);return status==NO_ERROR;
 }
 }
