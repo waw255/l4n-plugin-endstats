@@ -1,28 +1,35 @@
-# 原生八人统计的二进制接入
+# SrcStats 0.3.0 客户端接口与服务端协议
 
-以下均为当前 2.2.4.3 client.dll 的 RVA。插件不修改磁盘上的游戏文件，也不扩容原版固定数组。
+## 客户端
 
-| 接入点 | RVA | 用途 |
+以下地址为受支持的 Windows x86 2.2.4.3 `client.dll` 的 RVA。保留 0.2.1 的 PE、文件 SHA-256、入口指令与字体接口校验。插件使用原版 Paint、输入和播放完成通知。
+
+| 接入点 | RVA | 工作 |
 |---|---:|---|
-| CStatsCrawl::PrepareContent | 0x2c3a80 | 只在 ROLL_STATS 建立作用域，最后恢复完整缓存人数 |
-| PrepareMemorial | 0x2c2bc0 | 原版缓存 Init 完成后，把本次统计人数限制到 8，再调用原函数 |
-| ReadStatsTemplate | 0x2c3580 | 取得同一缓存快照，继续运行原模板解析并保存报表 |
-| ReadStatBlock | 0x2c16d0 | 将每项最多八人的排名拆成两个连续原生四行块 |
-| 原版 vector 插入助手 | 0x2c2550 | 在模板原本追加最后一块之前插入前四行块 |
-| GetGameStat | 0x26d190 | 读取原版难度、战役时间和重启次数 |
-| InitStatBlockYPositions | 0x2c19b0 | 原版布局完成后把第二块四行对齐第一块，并移除额外纵向占位 |
-| DrawStatBlock | 0x2c1b40 | 仅平移第二块的原生绘制原点，随后恢复根对象宽度 |
+| CStatsCrawl::PrepareContent | 0x2c3a80 | 在 ROLL_STATS 建立上下文，返回时恢复缓存人数 |
+| PrepareMemorial | 0x2c2bc0 | 记住 Init 填入的完整人数，原版 GetTeamStat 路径最多见到 8 人 |
+| ReadStatsTemplate | 0x2c3580 | 读取完整快照、合并服务端数据、扩充名单，原模板返回后更新末行 |
+| ReadStatBlock | 0x2c16d0 | 将排序后的最多 32 人拆成最多 8 个四行块 |
+| vector 插入助手 | 0x2c2550 | 追加名单，插入排名的前 N−1 块，最后一块由原版追加 |
+| GetGameStat | 0x26d190 | 保留原版难度、战役时间和重启次数 |
+| InitStatBlockYPositions | 0x2c19b0 | 对齐每对左右块，减掉右列占位并校正滚动距离 |
+| DrawStatBlock | 0x2c1b40 | 临时平移右列绘制原点，作用域结束恢复宽度 |
 
-v0.2.1 不挂钩 Paint、PrepareCast、鼠标或窗口消息。原版 InitStatBlockYPositions 和 DrawStatBlock 先后通过薄适配层调用原函数，其余 Paint、KeyInput 和完成通知保持原样。普通章节过关统计、制作人员字幕及非终局调用不进入自定义排名路径。
+统计集合在根对象 +0x1e0，vector 的数据、容量和人数位于集合 +4、+8、+0x10。每人 0x130 字节，角色位于 0，flags 4–8，名字 9，统计数组 0x2c，friendsID 0x12c。游戏只填统计 0–56，57–63 视作不可用。`GetTeamStat` 的 `cPlayers` 可能大于已填充的 8 项，故在原版使用固定数组时保持人数上限。`Snapshot` 验证完整人数、容量、可读性及名字结尾后直接读取 backing vector。
 
-统计缓存位于根对象 +0x1e0，缓存 vector 数量位于集合 +0x10。每条玩家缓存 stride 0x130：角色 0，flags 4–8，名字 9，统计数组 0x2c，friendsID 0x12c。Init 只填充统计 0–56；57–63 按不可用值导出。
+`OriginalLine` 为 0x414 字节。`OriginalBlock` 为 0x146c，含 main、players[4]、style 和 count，后两项偏移为 0x1464 和 0x1468。排名使用连续块对，首块保留标题。每对右列对齐左列的 Y，后续块减去已移除的高度。存储 vector 索引可容忍追加时的重新分配。绘制右列时临时增加根对象 +0x20c 的屏幕宽度，偏移取左列最宽名字、最宽分数、原版 8px 间距及列间距。字体从原生 style 获取，Surface 槽 66 和 72 分别测行高及文本尺寸。
 
-OriginalLine 为 0x414 字节，OriginalBlock 为 0x146c，固定包含 main 和 players[4]，style/count 位于 0x1464/0x1468。拆分后的每块 count 始终不大于 4。第二块只带玩家行和相同 style，不带第二个标题。块对使用原生 vector 索引关联，避免 vector 重分配后旧指针失效。
+超过 8 人时，确认模板前缀为预置纪念行、演员标题、空白及演员行后，按原版样式重建。长纪念名单随演员滚动。模板末行仅在本次追加了无玩家行的非预置块时替换，并按本地化 `#L4D_Stat_Tagline` 和实际字体重测宽度。击杀按类别 20–28 校正有符号 16 位负数，再由全体有效玩家的统计 1 做 64 位合计。
 
-InitStatBlockYPositions 原函数完成后，将第二块各行 Y 复制为第一块对应行的 Y，后续块减去第二块原本占用的高度。原始标题和前四行保持原生布局。分辨率或字体方案变化后重复此过程，恢复布局不会累积偏移。
+## SS1 字符串表
 
-已核对当前 DrawStatBlock 的玩家行绘制在函数体内展开，没有调用 DrawStatLine。因此只针对第二块临时将 m_screenWide（根对象 +0x20c）增加两倍列间偏移量，使原生 half-width 原点右移；函数返回时通过作用域恢复宽度。偏移量取第一列最大数值宽度、最大名字宽度、原版 8px 值名间隔和一个字体行高的列间距。第一列及标题没有横移；每帧两块仍由同一原版逻辑滚动。
+服务端在 `finale_vehicle_leaving` 和 `finale_win` 事件及下一帧发布，另监听 `StatsCrawlMsg`。单个 InfoPanel 条目 `l4n_srcstats_v1` 存放 ASCII 数字和地图名，每行以 LF 结束，末尾附一个 NUL，共不超过 15000 字节。关掉发布、重开或正常卸载时清空已发布值。手动命令会覆盖当前快照。
 
-本机颜色从根对象 +0x260 取得，普通文字颜色从 +0x25c 取得，字体由原模板生成的 style 指定。只调用原生 Surface 的 GetTextSize（72）和 GetFontTall（66），不进行绘制或鼠标调用。
+```text
+SS1|地图名|人数
+槽位,UserID,AccountID,bot,角色,统计0,统计1,...,统计33
+```
 
-参考用户提供的源码，使用本机 MSVC dumpbin 核对当前实际函数签名、this 指针和原版绘制循环。原生八人适配测试在独立测试进程中用自有地址空间模拟这些辅助函数，直接执行本插件真实 hooks，验证数组边界、追加顺序、缓存恢复和非终局透传。
+客户端用 `VEngineClientStringTable001` 的 FindTable，随后用 FindStringIndex、GetNumStrings 和 GetStringUserData 读取。不会接管表的回调。校验短地图名、行数、槽位顺序、唯一 UserID、唯一非零 AccountID、数值范围、百分比及各类击杀之和。完整解析通过后才合并。直接账号匹配要求真人且本地账号唯一。顺序匹配额外核对整份名单和 `GetPlayerForUserID`，避免把同一份数据交给两个人。客户端不会按昵称或角色 ID 单独合并。
+
+服务端 `GetSteamAccountID` 使用默认验证参数。个人章节增量保存在内存，过关或断线才提交到按账号索引的 StringMap，重复发布不会重复记账。`map_transition` 后的下一图沿用历史，其他地图启动清空。`round_end` 和离开幸存者队时额外采样。`m_checkpointZombieKills` 使用低 16 位差值，从 61440 以上降至 4096 以下视作回绕，其他下降按重置处理。其他章节计数按增量累加，奖励和准确度相关项来自游戏事件。

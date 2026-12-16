@@ -1,10 +1,10 @@
 #pragma once
-#include <array>
+#include "srcstats/core.h"
 #include <cstddef>
 #include <vector>
 
 namespace native {
-constexpr std::size_t kNativePlayers=8;
+constexpr std::size_t kTeamStatCapacity=8;
 // Binary layouts consumed by the game's existing stats-crawl renderer.
 // Leave their fixed capacities and strides unchanged.
 struct OriginalLine {
@@ -22,11 +22,11 @@ static_assert(offsetof(OriginalBlock,style)==0x1464);
 static_assert(offsetof(OriginalBlock,count)==0x1468);
 
 struct NativeBlocks {
-    std::array<OriginalBlock,2> blocks{};
+    std::vector<OriginalBlock> blocks;
     std::size_t count=0;
 };
 // Each output block fits the unmodified engine's four-row ABI. The first block
-// retains the original title and positions; subsequent blocks form right columns.
+// retains the original title and positions; each pair forms a band of up to eight ranks.
 NativeBlocks SplitNativeRanking(const OriginalBlock& prototype,
                                const std::vector<OriginalLine>& ranked);
 struct NativeColumnPair {std::size_t primary=0,continuation=0;};

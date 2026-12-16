@@ -5,7 +5,6 @@
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
-#include <algorithm>
 #include <string>
 
 namespace {
@@ -229,7 +228,7 @@ void TestReportsAndEncoding() {
     Check(srcstats::EscapeJson(std::string(1, '\x01')) == "\\u0001", "json control characters");
     snapshot.blocks[0].rows.push_back({999, L"42"});
     Check(srcstats::ToJson(snapshot).find("\"player\":999") == std::string::npos, "invalid report rows excluded");
-    Check(srcstats::ToHtml(MakeSnapshot(32)).find("--rows:4;--cols:8") != std::string::npos, "32-person html grid");
+    Check(srcstats::ToHtml(MakeSnapshot(32)).find("--rows:8;--cols:4") != std::string::npos, "32-person html grid");
     srcstats::Block cast;
     cast.id = "cast";
     cast.title = L"生还者";

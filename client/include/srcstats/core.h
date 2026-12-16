@@ -47,6 +47,9 @@ struct Snapshot {
     std::int64_t totalKills = 0;
 };
 
+// Disambiguate duplicate names in the UI without rewriting the cached name or JSON.
+std::wstring DisplayName(const Snapshot& snapshot,std::size_t player);
+
 struct StatSpec {
     int type = 0;
     std::string id;

@@ -10,7 +10,7 @@ class Plugin final : public IL4NPlugin {
     std::atomic<bool> installed_{false};
 public:
     const char* GetName() override { return "l4n_srcstats"; }
-    const char* GetVersion() override { return "0.2.1"; }
+    const char* GetVersion() override { return "0.3.0"; }
     void OnModuleLoaded(const char* name, std::uintptr_t handle) override {
         if (name && (strcmp(name,"client")==0 || strcmp(name,"client.dll")==0)) {
             Install(reinterpret_cast<HMODULE>(handle));
@@ -19,7 +19,7 @@ public:
     void OnGameLaunch() override { Install(GetModuleHandleW(L"client.dll")); }
     void Install(HMODULE module) {
         if (!module || installed_.exchange(true)) return;
-        native::Log("l4n_srcstats 0.2.1 initializing (native four-row columns)");
+        native::Log("l4n_srcstats 0.3.0 initializing (native four-row columns)");
         if (!native::game.Install(module)) native::Log("disabled; original client behavior retained");
     }
 };

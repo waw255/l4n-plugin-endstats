@@ -46,6 +46,14 @@ void AppendUtf8(std::string& out, std::uint32_t point) {
 
 } // namespace
 
+std::wstring DisplayName(const Snapshot& snapshot,std::size_t player) {
+    const auto& name=snapshot.players.at(player).name;
+    for(std::size_t i=0;i<snapshot.players.size();++i) {
+        if(i!=player && snapshot.players[i].name==name) return L"["+std::to_wstring(player+1)+L"] "+name;
+    }
+    return name;
+}
+
 Block BuildStatBlock(const Snapshot& snapshot, const StatSpec& spec) {
     Block block;
     block.id = spec.id;
@@ -84,7 +92,7 @@ Snapshot BuildSnapshot(std::vector<Player> players,
     }
     snapshot.players = std::move(players);
     for (const auto& player : snapshot.players) {
-        if (player.stats[1] != INT_MIN) {
+        if (player.stats[1] > 0) {
             snapshot.totalKills += player.stats[1];
         }
     }
@@ -404,7 +412,7 @@ std::string ToHtml(const Snapshot& snapshot) {
            "<style>"
            "*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;"
            "font:20px/1.5 'Microsoft YaHei','Noto Sans CJK SC',sans-serif}"
-           "main{max-width:1920px;min-width:760px;margin:0 auto;padding:64px 32px 100px}"
+           "main{max-width:1920px;margin:0 auto;padding:64px 32px 100px}"
            "h1{font-size:27px;text-align:center;margin:0 0 12px}"
            ".meta{text-align:center;color:#aaa;font-size:14px;margin-bottom:60px}"
            ".block{margin:0 0 28px}.title{margin:0;font-size:20px;font-weight:400}"
@@ -421,7 +429,10 @@ std::string ToHtml(const Snapshot& snapshot) {
            ".single .rows{display:flex;flex-direction:column;gap:5px}"
            ".roster-center .row{justify-content:center}"
            ".value{text-align:left}.blank{height:12px}"
+           "@media(max-width:1250px){.grid .rows{grid-template-columns:repeat(min(var(--cols),2),minmax(0,1fr));"
+           "grid-template-rows:repeat(var(--half),auto)}}"
            "@media(max-width:900px){body{font-size:17px}main{padding:40px 24px}.rows{column-gap:12px}}"
+           "@media(max-width:650px){.grid .rows,.single{display:flex;flex-direction:column}.single>.title{text-align:left}}"
            "</style>\n<main><h1>终局统计</h1><div class=\"meta\">"
         << EscapeHtml(snapshot.map) << " · " << EscapeHtml(snapshot.timestamp) << "</div>\n";
     const auto playerCount = (std::min)(snapshot.players.size(), kMaxPlayers);
@@ -449,13 +460,15 @@ std::string ToHtml(const Snapshot& snapshot) {
         out << "<h2 class=\"title\">" << Html(block.title) << "</h2>";
         if (!block.value.empty()) out << "<div class=\"value\">" << Html(block.value) << "</div>";
         if (!rows.empty()) {
-            out << "<div class=\"rows\" style=\"--rows:" << (std::min)(rows.size(), std::size_t{4})
-                << ";--cols:" << (rows.size() + 3) / 4 << "\">";
+            const auto cols = (std::min)(std::size_t{4}, (rows.size() + 3) / 4);
+            const auto lines = (rows.size() + cols - 1) / cols;
+            out << "<div class=\"rows\" style=\"--rows:" << (rows.size()<=8 ? (std::min)(rows.size(),std::size_t{4}) : lines)
+                << ";--cols:" << cols << ";--half:" << (std::max)(lines,(rows.size()+1)/2) << "\">";
             for (const auto* row : rows) {
                 const auto& player = snapshot.players[row->player];
                 out << "<div class=\"row" << (player.local ? " local" : "") << "\">";
                 const auto name = "<span class=\"name\" title=\"" + Html(player.name) + "\">" +
-                                  Html(player.name) + "</span>";
+                                  Html(DisplayName(snapshot,row->player)) + "</span>";
                 if (block.id == "cast") {
                     out << name << "<span class=\"name\" title=\"" << Html(row->value) << "\">"
                         << Html(row->value) << "</span>";
