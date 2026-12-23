@@ -1,4 +1,4 @@
-# SrcStats 0.4.0 客户端接口与服务端协议
+# EndStats 0.4.0 客户端接口与服务端协议
 
 ## 客户端
 
@@ -33,7 +33,7 @@
 
 ## SS1 字符串表
 
-服务端在 `finale_vehicle_leaving` 和 `finale_win` 事件及下一帧发布，另监听 `StatsCrawlMsg`。单个 InfoPanel 条目 `l4n_srcstats_v1` 存放 ASCII 数字和地图名，每行以 LF 结束，末尾附一个 NUL，共不超过 15000 字节。关掉发布、重开或正常卸载时清空已发布值。手动命令会覆盖当前快照。
+服务端在 `finale_vehicle_leaving` 和 `finale_win` 事件及下一帧发布，另监听 `StatsCrawlMsg`。单个 InfoPanel 条目 `l4n_endstats_v1` 存放 ASCII 数字和地图名，每行以 LF 结束，末尾附一个 NUL，共不超过 15000 字节。关掉发布、重开或正常卸载时清空已发布值。手动命令会覆盖当前快照。
 
 ```text
 SS1|地图名|人数

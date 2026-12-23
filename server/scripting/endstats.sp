@@ -4,11 +4,11 @@
 #include <sdktools>
 
 public Plugin myinfo = {
-    name = "SrcStats campaign bridge", author = "SrcStats",
+    name = "EndStats campaign bridge", author = "EndStats",
     description = "Survivor totals for the L4N stats crawl", version = "0.3.0"
 };
 
-#define TABLE_KEY "l4n_srcstats_v1"
+#define TABLE_KEY "l4n_endstats_v1"
 #define MAX_ROWS 32
 #define MAX_PACKET 15000
 #define FIRED 34
@@ -38,11 +38,11 @@ int epoch;
 public void OnPluginStart() {
     if (GetEngineVersion() != Engine_Left4Dead2) SetFailState("Left 4 Dead 2 only");
     history = new StringMap();
-    enabled = CreateConVar("sm_srcstats_enable", "1", "Publish campaign stats to L4N clients", FCVAR_NONE, true, 0.0, true, 1.0);
-    debug = CreateConVar("sm_srcstats_debug", "0", "Log snapshot size and row count", FCVAR_NONE, true, 0.0, true, 1.0);
+    enabled = CreateConVar("sm_endstats_enable", "1", "Publish campaign stats to L4N clients", FCVAR_NONE, true, 0.0, true, 1.0);
+    debug = CreateConVar("sm_endstats_debug", "0", "Log snapshot size and row count", FCVAR_NONE, true, 0.0, true, 1.0);
     enabled.AddChangeHook(EnableChanged);
-    AutoExecConfig(true, "srcstats");
-    RegServerCmd("sm_srcstats_snapshot", CommandSnapshot, "Publish and verify the current InfoPanel snapshot");
+    AutoExecConfig(true, "endstats");
+    RegServerCmd("sm_endstats_snapshot", CommandSnapshot, "Publish and verify the current InfoPanel snapshot");
     HookEvent("round_start", RoundStart, EventHookMode_PostNoCopy);
     HookEvent("round_end", RoundEnd, EventHookMode_PostNoCopy);
     HookEvent("player_team", TeamChange, EventHookMode_Pre);
@@ -260,11 +260,11 @@ bool Publish(bool verbose = false) {
     }
     bool ok = WriteTable(data);
     if (ok) published = true;
-    if (verbose || debug.BoolValue) PrintToServer("[SrcStats] InfoPanel verified=%d rows=%d bytes=%d", ok, count, pos+1);
+    if (verbose || debug.BoolValue) PrintToServer("[EndStats] InfoPanel verified=%d rows=%d bytes=%d", ok, count, pos+1);
     return ok;
 }
 public Action CommandSnapshot(int args) {
-    if (!Publish(true)) PrintToServer("[SrcStats] No snapshot (disabled, transitioning, empty roster or table unavailable)");
+    if (!Publish(true)) PrintToServer("[EndStats] No snapshot (disabled, transitioning, empty roster or table unavailable)");
     return Plugin_Handled;
 }
 public void Finale(Event event, const char[] name, bool dontBroadcast) {

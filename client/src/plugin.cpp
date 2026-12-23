@@ -9,7 +9,7 @@ namespace {
 class Plugin final : public IL4NPlugin {
     std::atomic<bool> installed_{false};
 public:
-    const char* GetName() override { return "l4n_srcstats"; }
+    const char* GetName() override { return "l4n_endstats"; }
     const char* GetVersion() override { return "0.4.0"; }
     void OnModuleLoaded(const char* name, std::uintptr_t handle) override {
         if (name && (strcmp(name,"client")==0 || strcmp(name,"client.dll")==0)) {
@@ -19,7 +19,7 @@ public:
     void OnGameLaunch() override { Install(GetModuleHandleW(L"client.dll")); }
     void Install(HMODULE module) {
         if (!module || installed_.exchange(true)) return;
-        native::Log("l4n_srcstats 0.4.0 initializing (native review)");
+        native::Log("l4n_endstats 0.4.0 initializing (native review)");
         if (!native::game.Install(module)) native::Log("disabled; original client behavior retained");
     }
 };

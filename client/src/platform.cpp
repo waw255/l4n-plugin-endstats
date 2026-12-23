@@ -23,7 +23,7 @@ Settings LoadSettings(const std::filesystem::path& path) {
     Settings result;
     auto read=[&](const wchar_t* key) {
         wchar_t buf[24]{};
-        GetPrivateProfileStringW(L"SrcStats",key,L"",buf,24,path.c_str());
+        GetPrivateProfileStringW(L"EndStats",key,L"",buf,24,path.c_str());
         return std::wstring(buf);
     };
     result.autoSave=read(L"AutoSave")==L"1";
@@ -37,7 +37,7 @@ Settings LoadSettings(const std::filesystem::path& path) {
     return result;
 }
 const Settings& Config() {
-    static const Settings settings=LoadSettings(ModuleDirectory()/L"plugin_SrcStats.ini");
+    static const Settings settings=LoadSettings(ModuleDirectory()/L"plugin_EndStats.ini");
     return settings;
 }
 std::string Timestamp() {
@@ -53,7 +53,7 @@ void Log(const char* format, ...) {
     va_list args; va_start(args,format); vsnprintf_s(text,sizeof(text),_TRUNCATE,format,args); va_end(args);
     const std::string line=Timestamp()+" "+text+"\n";
     OutputDebugStringA(line.c_str());
-    std::ofstream f(ModuleDirectory()/L"l4n_srcstats.log",std::ios::app|std::ios::binary); f<<line;
+    std::ofstream f(ModuleDirectory()/L"l4n_endstats.log",std::ios::app|std::ios::binary); f<<line;
 }
 bool Readable(const void* address,size_t bytes) {
     if (!address || bytes > 64*1024*1024) return false;
@@ -145,7 +145,7 @@ void Prune(const fs::path& dir,size_t limit) {
     }
 }
 }
-bool SaveReport(const srcstats::Snapshot& snapshot,const fs::path& dir,const Settings& settings) {
+bool SaveReport(const endstats::Snapshot& snapshot,const fs::path& dir,const Settings& settings) {
     if(!settings.autoSave || !settings.maxRecords) return false;
     fs::create_directories(dir);
     if(GetFileAttributesW(dir.c_str())&FILE_ATTRIBUTE_REPARSE_POINT) return false;
@@ -155,7 +155,7 @@ bool SaveReport(const srcstats::Snapshot& snapshot,const fs::path& dir,const Set
     for(char& c:map) if(!(c>='0'&&c<='9') && !(c>='a'&&c<='z') && !(c>='A'&&c<='Z') && c!='-'&&c!='_') c='_';
     const auto name=stamp+"_"+map;
     if(!ReportName(Wide(name.c_str()))) return false;
-    const auto json=srcstats::ToJson(snapshot),html=srcstats::ToHtml(snapshot);
+    const auto json=endstats::ToJson(snapshot),html=endstats::ToHtml(snapshot);
     for(unsigned i=0;i<10000;++i) {
         const auto stem=name+(i?"_"+std::to_string(i):"");
         const auto j=dir/(stem+".json"),h=dir/(stem+".html");
@@ -167,7 +167,7 @@ bool SaveReport(const srcstats::Snapshot& snapshot,const fs::path& dir,const Set
     }
     return false;
 }
-void Save(const srcstats::Snapshot& snapshot) {
+void Save(const endstats::Snapshot& snapshot) {
     if(!Config().autoSave) return;
     try {
         const bool saved=SaveReport(snapshot,ModuleDirectory()/L"Statistical_Screen",Config());

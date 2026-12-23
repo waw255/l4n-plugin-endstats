@@ -60,15 +60,15 @@ public:
     virtual void OnMessage(const void*,Panel) {}
     virtual Panel GetCurrentKeyFocus() {return 0;}
     virtual int GetTabPosition() {return 0;}
-    virtual const char* GetName() {return "SrcStatsReview";}
-    virtual const char* GetClassName() {return "SrcStatsReview";}
+    virtual const char* GetName() {return "EndStatsReview";}
+    virtual const char* GetClassName() {return "EndStatsReview";}
     virtual unsigned GetScheme() {return 0;}
     virtual bool IsProportional() {return false;}
     virtual bool IsAutoDeleteSet() {return false;}
     virtual void DeletePanel();
     virtual void* QueryInterface(int) {return nullptr;}
     virtual void* GetPanel() {return nullptr;}
-    virtual const char* GetModuleName() {return "l4n_srcstats";}
+    virtual const char* GetModuleName() {return "l4n_endstats";}
     virtual void OnTick();
 } overlay;
 
@@ -300,7 +300,7 @@ void PrepareReview(void* root,const OriginalBlock* blocks,size_t count,
         const auto& last=page.back();
         const double limit=last.block.main.y+(VCall<int>(game.surface,66,last.font)-h)*.5;
         if(!std::isfinite(limit) || limit<=0) return;
-#ifndef SRCSTATS_REVIEW_TESTING
+#ifndef ENDSTATS_REVIEW_TESTING
         if(!recalc && !overlay.Open()) {Log("review unavailable: VGUI or game window");return;}
 #endif
         view.root=root;

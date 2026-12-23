@@ -6,7 +6,7 @@
 #include <string>
 
 namespace fs=std::filesystem;
-using namespace srcstats;
+using namespace endstats;
 namespace {
 void Check(bool ok,const char* message) {if(!ok) throw std::runtime_error(message);}
 void TestBots(const fs::path& path) {
@@ -62,15 +62,15 @@ void TestAccounts() {
 void TestReports(const fs::path& packaged) {
     auto defaults=native::LoadSettings(packaged);
     Check(fs::exists(packaged) && !defaults.autoSave && !defaults.log && defaults.maxRecords==365 && defaults.useServerStats,"package defaults");
-    auto root=fs::temp_directory_path()/("SrcStats-test-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
+    auto root=fs::temp_directory_path()/("EndStats-test-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
     Check(fs::create_directory(root),"fresh temp directory");
     auto dir=root/"reports",ini=root/"test.ini";
     Snapshot s;s.map="a/b";s.timestamp="2026-12-15T10:00:01.000";
     Check(!native::SaveReport(s,dir,defaults) && !fs::exists(dir),"save disabled by default");
-    std::ofstream(ini)<<"[SrcStats]\nAutoSave=1\nLog=1\nUseServerStats=0\nMaxRecords=2\n";
+    std::ofstream(ini)<<"[EndStats]\nAutoSave=1\nLog=1\nUseServerStats=0\nMaxRecords=2\n";
     auto configured=native::LoadSettings(ini);
     Check(configured.autoSave && configured.log && !configured.useServerStats && configured.maxRecords==2,"INI overrides");
-    std::ofstream(ini)<<"[SrcStats]\nAutoSave=2\nLog=-1\nMaxRecords=0\n";
+    std::ofstream(ini)<<"[EndStats]\nAutoSave=2\nLog=-1\nMaxRecords=0\n";
     auto invalid=native::LoadSettings(ini);
     Check(!invalid.autoSave && !invalid.log && invalid.maxRecords==365,"invalid config fallback");
     fs::create_directory(dir);

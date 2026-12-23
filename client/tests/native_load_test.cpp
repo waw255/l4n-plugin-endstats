@@ -9,7 +9,7 @@ int wmain(int argc,wchar_t** argv) {
     auto get=reinterpret_cast<GetL4NPluginInstanceFunc>(GetProcAddress(module,"GetL4NPluginInstance"));
     if(!get) return 1;
     auto plugin=get();
-    if(!plugin || plugin->GetInterfaceVersion()!=1 || strcmp(plugin->GetName(),"l4n_srcstats")!=0 || strcmp(plugin->GetVersion(),"0.4.0")!=0 || plugin!=get()) return 1;
+    if(!plugin || plugin->GetInterfaceVersion()!=1 || strcmp(plugin->GetName(),"l4n_endstats")!=0 || strcmp(plugin->GetVersion(),"0.4.0")!=0 || plugin!=get()) return 1;
     plugin->OnModuleLoaded("unrelated",0);plugin->OnGameLaunch();
     FreeLibrary(module);puts("native load / export / L4N ABI: PASS");return 0;
 }

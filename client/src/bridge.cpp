@@ -3,7 +3,7 @@
 #include <charconv>
 #include <climits>
 
-namespace srcstats {
+namespace endstats {
 namespace {
 struct Score {
     int slot, user, bot, character;

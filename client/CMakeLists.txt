@@ -6,47 +6,47 @@ endif()
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_options(/utf-8 /W4 /permissive-)
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-add_library(srcstats_core STATIC src/core.cpp src/bridge.cpp)
-target_include_directories(srcstats_core PUBLIC include)
+add_library(endstats_core STATIC src/core.cpp src/bridge.cpp)
+target_include_directories(endstats_core PUBLIC include)
 add_library(detours STATIC third_party/detours/src/detours.cpp third_party/detours/src/disasm.cpp third_party/detours/src/modules.cpp third_party/detours/src/image.cpp third_party/detours/src/creatwth.cpp)
 target_include_directories(detours PUBLIC third_party/detours/src)
 target_compile_options(detours PRIVATE /W0)
 add_library(native_blocks STATIC src/native_blocks.cpp)
 target_include_directories(native_blocks PUBLIC src include)
-add_library(l4n_srcstats SHARED src/plugin.cpp src/game.cpp src/platform.cpp src/review.cpp src/view.cpp src/exports.def)
-target_include_directories(l4n_srcstats PRIVATE include src)
-target_link_libraries(l4n_srcstats PRIVATE srcstats_core native_blocks detours bcrypt user32 comctl32)
-target_compile_options(l4n_srcstats PRIVATE /wd4100)
-set_target_properties(l4n_srcstats PROPERTIES PREFIX "")
+add_library(l4n_endstats SHARED src/plugin.cpp src/game.cpp src/platform.cpp src/review.cpp src/view.cpp src/exports.def)
+target_include_directories(l4n_endstats PRIVATE include src)
+target_link_libraries(l4n_endstats PRIVATE endstats_core native_blocks detours bcrypt user32 comctl32)
+target_compile_options(l4n_endstats PRIVATE /wd4100)
+set_target_properties(l4n_endstats PROPERTIES PREFIX "")
 enable_testing()
 add_executable(core_tests tests/core_tests.cpp)
-target_link_libraries(core_tests PRIVATE srcstats_core)
+target_link_libraries(core_tests PRIVATE endstats_core)
 add_test(NAME core COMMAND core_tests)
 add_executable(native_load_test tests/native_load_test.cpp)
 target_include_directories(native_load_test PRIVATE include)
 target_compile_options(native_load_test PRIVATE /wd4100)
-add_test(NAME native_load COMMAND native_load_test $<TARGET_FILE:l4n_srcstats>)
+add_test(NAME native_load COMMAND native_load_test $<TARGET_FILE:l4n_endstats>)
 add_executable(native_tests tests/native_tests.cpp src/platform.cpp src/review.cpp src/view.cpp)
 target_include_directories(native_tests PRIVATE src)
-target_compile_definitions(native_tests PRIVATE SRCSTATS_NATIVE_TESTING)
-target_link_libraries(native_tests PRIVATE srcstats_core native_blocks detours bcrypt user32 comctl32)
+target_compile_definitions(native_tests PRIVATE ENDSTATS_NATIVE_TESTING)
+target_link_libraries(native_tests PRIVATE endstats_core native_blocks detours bcrypt user32 comctl32)
 add_test(NAME native_32 COMMAND native_tests)
 add_executable(review_tests tests/review_tests.cpp src/review.cpp src/platform.cpp)
-target_compile_definitions(review_tests PRIVATE SRCSTATS_REVIEW_TESTING)
-target_link_libraries(review_tests PRIVATE srcstats_core native_blocks bcrypt user32 comctl32)
+target_compile_definitions(review_tests PRIVATE ENDSTATS_REVIEW_TESTING)
+target_link_libraries(review_tests PRIVATE endstats_core native_blocks bcrypt user32 comctl32)
 add_test(NAME review COMMAND review_tests)
 add_executable(bridge_tests tests/bridge_tests.cpp src/platform.cpp)
 target_include_directories(bridge_tests PRIVATE src)
-target_link_libraries(bridge_tests PRIVATE srcstats_core bcrypt)
-add_test(NAME bridge_and_reports COMMAND bridge_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/bridge31.txt" "${CMAKE_CURRENT_SOURCE_DIR}/plugin_SrcStats.ini")
+target_link_libraries(bridge_tests PRIVATE endstats_core bcrypt)
+add_test(NAME bridge_and_reports COMMAND bridge_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/bridge31.txt" "${CMAKE_CURRENT_SOURCE_DIR}/plugin_EndStats.ini")
 set(PLUGIN_DIR "${RELEASE_DIR}/client/bin/neko/plugins")
 add_custom_target(package_client ALL
-  COMMAND ${CMAKE_COMMAND} -E make_directory "${PLUGIN_DIR}" "${RELEASE_DIR}/validation" "${RELEASE_DIR}/docs" "${RELEASE_DIR}/client/SrcStats/docs"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:l4n_srcstats>" "${CMAKE_CURRENT_SOURCE_DIR}/plugin_SrcStats.ini" "${PLUGIN_DIR}"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${PLUGIN_DIR}" "${RELEASE_DIR}/validation" "${RELEASE_DIR}/docs" "${RELEASE_DIR}/client/EndStats/docs"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:l4n_endstats>" "${CMAKE_CURRENT_SOURCE_DIR}/plugin_EndStats.ini" "${PLUGIN_DIR}"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/README.md" "${CMAKE_SOURCE_DIR}/docs/VALIDATION.md" "${RELEASE_DIR}"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/README.md" "${RELEASE_DIR}/client/SrcStats"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/README.md" "${RELEASE_DIR}/client/EndStats"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/docs/controls.png" "${CMAKE_SOURCE_DIR}/docs/ranking.png" "${CMAKE_SOURCE_DIR}/docs/ABI.md" "${CMAKE_SOURCE_DIR}/docs/VALIDATION.md" "${RELEASE_DIR}/docs"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${RELEASE_DIR}/docs/controls.png" "${RELEASE_DIR}/docs/ranking.png" "${RELEASE_DIR}/docs/ABI.md" "${RELEASE_DIR}/docs/VALIDATION.md" "${RELEASE_DIR}/client/SrcStats/docs"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${RELEASE_DIR}/docs/controls.png" "${RELEASE_DIR}/docs/ranking.png" "${RELEASE_DIR}/docs/ABI.md" "${RELEASE_DIR}/docs/VALIDATION.md" "${RELEASE_DIR}/client/EndStats/docs"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/third_party/detours/LICENSE.md" "${RELEASE_DIR}/client/Detours-LICENSE.txt"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:core_tests>" "$<TARGET_FILE:native_load_test>" "$<TARGET_FILE:native_tests>" "$<TARGET_FILE:bridge_tests>" "$<TARGET_FILE:review_tests>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/bridge31.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test-release.ps1" "${RELEASE_DIR}/validation"
-  DEPENDS l4n_srcstats core_tests native_load_test native_tests bridge_tests review_tests VERBATIM)
+  DEPENDS l4n_endstats core_tests native_load_test native_tests bridge_tests review_tests VERBATIM)

@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace srcstats {
+namespace endstats {
 
 constexpr std::size_t kMaxPlayers = 32;
 constexpr std::size_t kStatCount = 64;
@@ -149,4 +149,4 @@ std::string EscapeHtml(const std::string& text);
 std::string ToJson(const Snapshot& snapshot);
 std::string ToHtml(const Snapshot& snapshot);
 
-} // namespace srcstats
+} // namespace endstats

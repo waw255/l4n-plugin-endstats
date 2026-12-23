@@ -3,7 +3,7 @@
 namespace native {
 NativeBlocks SplitNativeRanking(const OriginalBlock& prototype,const std::vector<OriginalLine>& ranked) {
     NativeBlocks result;
-    const auto count=std::min(ranked.size(),srcstats::kMaxPlayers);
+    const auto count=std::min(ranked.size(),endstats::kMaxPlayers);
     if(count==0) return result;
     result.count=(count+3)/4;
     result.blocks.resize(result.count);

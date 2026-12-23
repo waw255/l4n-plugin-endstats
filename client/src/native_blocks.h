@@ -1,5 +1,5 @@
 #pragma once
-#include "srcstats/core.h"
+#include "endstats/core.h"
 #include <cstddef>
 #include <vector>
 

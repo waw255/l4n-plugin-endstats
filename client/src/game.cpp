@@ -28,9 +28,9 @@ DrawBlockMethod drawBlock=nullptr;
 void* building=nullptr;
 void* nativeRoot=nullptr;
 std::vector<NativeColumnPair> columnPairs;
-srcstats::Snapshot* buildingSnapshot=nullptr;
+endstats::Snapshot* buildingSnapshot=nullptr;
 int cachedPlayerCount=-1;
-#ifdef SRCSTATS_NATIVE_TESTING
+#ifdef ENDSTATS_NATIVE_TESTING
 bool (*resolveOverride)()=nullptr;
 void* testTables=nullptr;
 #endif
@@ -89,7 +89,7 @@ std::wstring CastLabel(int character) {
     return external>=0&&external<8 ? game.Localize(tokens[external]):L"";
 }
 bool Resolve() {
-#ifdef SRCSTATS_NATIVE_TESTING
+#ifdef ENDSTATS_NATIVE_TESTING
     if(resolveOverride) return resolveOverride();
 #endif
     game.surface=*reinterpret_cast<void**>(game.base+0x88b8f4);
@@ -106,20 +106,20 @@ bool Resolve() {
     }
     return true;
 }
-size_t MergeServerStats(srcstats::Snapshot& snapshot,void* container) {
+size_t MergeServerStats(endstats::Snapshot& snapshot,void* container) {
     if(!container) return 0;
     auto table=VCall<void*>(container,3,"InfoPanel");
     if(!table) return 0;
-    const int index=VCall<int>(table,12,"l4n_srcstats_v1");
+    const int index=VCall<int>(table,12,"l4n_endstats_v1");
     if(index<0 || index>=VCall<int>(table,3)) return 0;
     int bytes=0;
     const auto data=VCall<const char*>(table,11,index,&bytes);
     if(bytes<2 || bytes>15000 || !Readable(data,bytes) || data[bytes-1]!=0) return 0;
-    return srcstats::MergeScores(snapshot,{data,static_cast<size_t>(bytes-1)},
+    return endstats::MergeScores(snapshot,{data,static_cast<size_t>(bytes-1)},
         [](int user){return VCall<int>(game.engine,9,user);});
 }
-srcstats::Snapshot Snapshot(void* root,void* kv) {
-    srcstats::Snapshot result;
+endstats::Snapshot Snapshot(void* root,void* kv) {
+    endstats::Snapshot result;
     const char* map=VCall<const char*>(game.engine,53);
     result.map=map?map:"unknown"; result.timestamp=Timestamp();
     auto collection=static_cast<unsigned char*>(root)+kCollection;
@@ -131,10 +131,10 @@ srcstats::Snapshot Snapshot(void* root,void* kv) {
        (count && !Readable(data,sizeof(CachedPlayer)*static_cast<size_t>(count)))) {
         throw std::runtime_error("stat collection layout check failed");
     }
-    for(int i=0;i<std::min(count,static_cast<int>(srcstats::kMaxPlayers));++i) {
+    for(int i=0;i<std::min(count,static_cast<int>(endstats::kMaxPlayers));++i) {
         const auto& raw=data[i];
         if(!memchr(raw.name,0,sizeof(raw.name))) throw std::runtime_error("unterminated cache name");
-        srcstats::Player p;
+        endstats::Player p;
         p.character=raw.character; p.local=raw.local; p.bot=raw.bot; p.placeholder=raw.placeholder;
         p.active=raw.active; p.firstOut=raw.firstOut; p.friendsId=raw.friendsId;
         p.name=raw.bot&&!raw.placeholder?Character(raw.character):Wide(raw.name);
@@ -144,11 +144,11 @@ srcstats::Snapshot Snapshot(void* root,void* kv) {
         // Init populates only survivor/infected highlight indices 0..56.
         // The trailing game-stat slots in the native cache are uninitialized.
         p.stats.fill(INT_MIN); std::copy(raw.stats,raw.stats+57,p.stats.begin());
-        srcstats::RepairNativeKills(p);
+        endstats::RepairNativeKills(p);
         result.players.push_back(std::move(p));
     }
     if(Config().useServerStats) {
-#ifdef SRCSTATS_NATIVE_TESTING
+#ifdef ENDSTATS_NATIVE_TESTING
         auto tables=testTables;
 #else
         auto tables=Interface(L"engine.dll","VEngineClientStringTable001");
@@ -157,7 +157,7 @@ srcstats::Snapshot Snapshot(void* root,void* kv) {
         Log("server rows matched=%zu/%zu",merged,result.players.size());
     }
     for(const auto& p:result.players) result.totalKills+=std::max(0,p.stats[1]);
-    srcstats::Block memorialBlock; memorialBlock.id="memorial"; memorialBlock.memorial=true;
+    endstats::Block memorialBlock; memorialBlock.id="memorial"; memorialBlock.memorial=true;
     auto first=std::find_if(result.players.begin(),result.players.end(),[](const auto& p){return p.firstOut&&p.active;});
     if(first!=result.players.end()) {
         memorialBlock.title=game.Localize("#L4D360UI_FirstSurvivorOut_Fmt");
@@ -167,7 +167,7 @@ srcstats::Snapshot Snapshot(void* root,void* kv) {
         memorialBlock.title=game.Localize(memorialBlock.rows.empty()?"#L4D_Scenario_Finale_Won":"#L4D_InMemoryOf");
     }
     result.blocks.push_back(std::move(memorialBlock));
-    srcstats::Block actors; actors.id="cast";actors.title=game.Localize("#L4D360UI_Survivors");actors.header=true;
+    endstats::Block actors; actors.id="cast";actors.title=game.Localize("#L4D360UI_Survivors");actors.header=true;
     for(size_t i=0;i<result.players.size();++i) actors.rows.push_back({i,result.players[i].cast});
     result.blocks.push_back(std::move(actors));
 
@@ -179,24 +179,24 @@ srcstats::Snapshot Snapshot(void* root,void* kv) {
         int statType=StatType(type);
         if(_stricmp(kind,"statblock")==0) {
             if(statType<0 || statType>=34) continue;
-            srcstats::StatSpec spec;
+            endstats::StatSpec spec;
             spec.type=statType; spec.id=type; spec.title=title;
             spec.descending=statType!=0&&statType!=4&&statType!=5&&statType!=12;
             spec.percent=strchr(KvString(entry,"format","%d"),'%') && strstr(KvString(entry,"format","%d"),"%%");
-            result.blocks.push_back(srcstats::BuildStatBlock(result,spec));
+            result.blocks.push_back(endstats::BuildStatBlock(result,spec));
         } else if(_stricmp(kind,"statline")==0) {
             if(statType<61) continue;
             // Only GetGameStat is safe here: it writes a bounded string and never
             // calls the fixed-eight-player GetTeamStat path.
             std::array<unsigned char,0x2a4> stat{};
             bool ok=Function<bool(__thiscall*)(void*,void*,int)>(0x26d190)(collection,stat.data(),statType);
-            if(ok) {srcstats::Block b; b.id=type;b.title=title;b.value=game.Localize(reinterpret_cast<const char*>(stat.data()));result.blocks.push_back(std::move(b));}
+            if(ok) {endstats::Block b; b.id=type;b.title=title;b.value=game.Localize(reinterpret_cast<const char*>(stat.data()));result.blocks.push_back(std::move(b));}
         } else {
-            srcstats::Block b; b.id="header_"+std::to_string(guard);b.title=title;b.header=true;result.blocks.push_back(std::move(b));
+            endstats::Block b; b.id="header_"+std::to_string(guard);b.title=title;b.header=true;result.blocks.push_back(std::move(b));
         }
     }
-    srcstats::Block tagline;tagline.id="total_kills";
-    const auto total=srcstats::FormatKills(result.totalKills);
+    endstats::Block tagline;tagline.id="total_kills";
+    const auto total=endstats::FormatKills(result.totalKills);
     tagline.title=game.Localize("#L4D_Stat_Tagline");
     auto pos=tagline.title.find(L"%s1");
     if(pos!=std::wstring::npos) tagline.title.replace(pos,3,total);
@@ -250,7 +250,7 @@ void AppendNative(void* root,const OriginalBlock& block) {
     auto vector=static_cast<unsigned char*>(root)+0x1cc;
     Function<int(__thiscall*)(void*,int,const void*)>(0x2c2550)(vector,At<int>(root,0x1d8),&block);
 }
-void ExpandCast(void* root,const srcstats::Snapshot& snapshot) {
+void ExpandCast(void* root,const endstats::Snapshot& snapshot) {
     if(snapshot.players.size()<=kTeamStatCapacity || snapshot.blocks.size()<2) return;
     // PrepareMemorial and PrepareCast just produced the preset lines, header,
     // blank and cast members. Borrow the actual theme's three font indices.
@@ -277,7 +277,7 @@ void ExpandCast(void* root,const srcstats::Snapshot& snapshot) {
     // Keep short memorials centered. Longer lists scroll with the cast so no
     // name is initially placed above the viewport.
     line(memorialStyle,memorialFont,memorialRows.title);
-    for(const auto& r:memorialRows.rows) line(memorialStyle,memorialFont,srcstats::DisplayName(snapshot,r.player));
+    for(const auto& r:memorialRows.rows) line(memorialStyle,memorialFont,endstats::DisplayName(snapshot,r.player));
     const int tall=At<int>(root,0x210),step=VCall<int>(game.surface,66,memorialFont)+4;
     if(step*static_cast<int>(expanded.size())<=tall*3/4) {
         float y=(tall-step*static_cast<int>(expanded.size()))/2.f;
@@ -286,7 +286,7 @@ void ExpandCast(void* root,const srcstats::Snapshot& snapshot) {
     expanded.push_back(original[header]);expanded.push_back(original[header+1]);
     for(size_t i=0;i<snapshot.players.size();++i) {
         const auto& p=snapshot.players[i];
-        auto& row=line(castStyle,castFont,srcstats::DisplayName(snapshot,i),p.local);
+        auto& row=line(castStyle,castFont,endstats::DisplayName(snapshot,i),p.local);
         SetNativeText(row.value,p.cast);row.valueWidth=TextWidth(castFont,row.value);
     }
     if(expanded.size()<static_cast<size_t>(count)) return;
@@ -294,7 +294,7 @@ void ExpandCast(void* root,const srcstats::Snapshot& snapshot) {
     // Appending can move the game's vector. Do not touch 'original' again.
     for(size_t i=count;i<expanded.size();++i) AppendNative(root,expanded[i]);
 }
-void ReplaceTagline(void* root,int before,const srcstats::Snapshot& snapshot) {
+void ReplaceTagline(void* root,int before,const endstats::Snapshot& snapshot) {
     const int count=At<int>(root,0x1d8);
     auto blocks=At<OriginalBlock*>(root,0x1cc);
     if(count<=before || count<=0 || count>=1024 || !Readable(blocks,sizeof(OriginalBlock)*count)) return;
@@ -307,7 +307,7 @@ void ReplaceTagline(void* root,int before,const srcstats::Snapshot& snapshot) {
 }
 void __fastcall TemplateHook(void* root,void*,void* kv) {
     if(building!=root || !kv) {readTemplate(root,kv);return;}
-    srcstats::Snapshot snapshot;
+    endstats::Snapshot snapshot;
     try {
         snapshot=Snapshot(root,kv);
         ExpandCast(root,snapshot);
@@ -346,11 +346,11 @@ bool __fastcall ReadBlockHook(void* root,void*,OriginalBlock* output,void* kv) {
     std::vector<OriginalLine> rows;
     int widestValue=0;
     for(const auto& row:entry->rows) {
-        if(rows.size()==srcstats::kMaxPlayers) break;
+        if(rows.size()==endstats::kMaxPlayers) break;
         if(row.player>=snapshot.players.size()) continue;
         const auto& player=snapshot.players[row.player];
         OriginalLine line;
-        SetNativeText(line.name,srcstats::DisplayName(snapshot,row.player));SetNativeText(line.value,row.value);
+        SetNativeText(line.name,endstats::DisplayName(snapshot,row.player));SetNativeText(line.value,row.value);
         line.color=At<unsigned>(root,player.local?0x260:0x25c);
         line.nameWidth=TextWidth(font,line.name);line.valueWidth=TextWidth(font,line.value);
         widestValue=std::max(widestValue,line.valueWidth);

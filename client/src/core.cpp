@@ -1,4 +1,4 @@
-#include "srcstats/core.h"
+#include "endstats/core.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +8,7 @@
 #include <sstream>
 #include <utility>
 
-namespace srcstats {
+namespace endstats {
 namespace {
 
 constexpr double kHoldSeconds = 5.0;
@@ -485,4 +485,4 @@ std::string ToHtml(const Snapshot& snapshot) {
     return out.str();
 }
 
-} // namespace srcstats
+} // namespace endstats

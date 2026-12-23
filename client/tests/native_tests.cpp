@@ -7,7 +7,7 @@
 namespace {
 void Check(bool value,const char* message) {if(!value) throw std::runtime_error(message);}
 std::vector<native::OriginalBlock> appended;
-srcstats::Snapshot fixture;
+endstats::Snapshot fixture;
 int sourceCount=0,originalReads=0,originalMemorials=0,originalPrepares=0;
 struct DrawnRow {std::wstring name,value;int x=0,valueX=0;float y=0;unsigned color=0;};
 std::vector<DrawnRow> drawn;
@@ -84,14 +84,14 @@ void Bridge(unsigned char* base,std::size_t rva,void* target) {
     std::memcpy(bytes+1,&address,4);std::memcpy(base+rva,bytes,sizeof(bytes));
     FlushInstructionCache(GetCurrentProcess(),base+rva,sizeof(bytes));
 }
-srcstats::Snapshot Fixture(int count) {
-    std::vector<srcstats::Player> players;
+endstats::Snapshot Fixture(int count) {
+    std::vector<endstats::Player> players;
     for(int i=0;i<std::min(count,32);++i) {
-        srcstats::Player p;p.name=L"幸存者 "+std::to_wstring(i);p.local=i==5;
+        endstats::Player p;p.name=L"幸存者 "+std::to_wstring(i);p.local=i==5;
         p.bot=i==1;p.placeholder=i==2;p.stats.fill(INT_MIN);p.stats[12]=count-i;
         p.stats[11]=i*10;p.stats[1]=100+i;players.push_back(std::move(p));
     }
-    return srcstats::BuildSnapshot(std::move(players),
+    return endstats::BuildSnapshot(std::move(players),
         {{12,"STAT_MOST_DEATHS",L"死亡数",false,false},{11,"STAT_MOST_ACCURATE",L"准确度",true,true}},
         "native_test",native::Timestamp());
 }
@@ -139,7 +139,7 @@ std::string payload;
 Surface panel{};
 void* __fastcall FindTable(void*,void*,const char* name) {return strcmp(name,"InfoPanel")==0?&panel:nullptr;}
 int __fastcall NumStrings(void*,void*) {return 1;}
-int __fastcall FindKey(void*,void*,const char* key) {return strcmp(key,"l4n_srcstats_v1")==0?0:65535;}
+int __fastcall FindKey(void*,void*,const char* key) {return strcmp(key,"l4n_endstats_v1")==0?0:65535;}
 const char* __fastcall GetData(void*,void*,int index,int* bytes) {
     Check(index==0,"valid InfoPanel index");*bytes=static_cast<int>(payload.size()+1);return payload.c_str();
 }

@@ -1,4 +1,4 @@
-# 求生之路 2 终局统计 · SrcStats 0.4.0
+# 求生之路 2 终局统计 · EndStats 0.4.0
 
 合作战役通关后，最多可以看到 **32 名幸存者**的排名、演员名单和纪念名单。想看清自己的成绩，在片尾按 **E** 停住，用滚轮前后翻，按 **Q** 接着看。
 
@@ -16,8 +16,8 @@
 Left 4 Dead 2/
 ├─ left4dead2.exe
 └─ bin/neko/plugins/
-   ├─ l4n_srcstats.dll
-   └─ plugin_SrcStats.ini
+   ├─ l4n_endstats.dll
+   └─ plugin_EndStats.ini
 ```
 
 ## 看完一局
@@ -41,10 +41,10 @@ Left 4 Dead 2/
 
 ## 保存成绩和调整设置
 
-DLL 同目录的 `plugin_SrcStats.ini` 只在启动时读取。缺项或无效值使用默认设置。
+DLL 同目录的 `plugin_EndStats.ini` 只在启动时读取。缺项或无效值使用默认设置。
 
 ```ini
-[SrcStats]
+[EndStats]
 AutoSave=0
 Log=0
 MaxRecords=365
@@ -54,7 +54,7 @@ UseServerStats=1
 | 键 | 作用 |
 |---|---|
 | `AutoSave` | 设为 `1` 后在片尾生成离线 HTML 和 JSON，默认关闭。 |
-| `Log` | 设为 `1` 后在 DLL 旁写入 `l4n_srcstats.log`，默认关闭。 |
+| `Log` | 设为 `1` 后在 DLL 旁写入 `l4n_endstats.log`，默认关闭。 |
 | `MaxRecords` | 每对同名 HTML 和 JSON 算一局，默认 365，范围 1 至 999999。 |
 | `UseServerStats` | 默认接收匹配的服务器统计，设为 `0` 可只用游戏缓存。 |
 
@@ -64,17 +64,17 @@ UseServerStats=1
 
 超过 8 人时建议同时安装服务端，减少多人使用同一角色造成的串分。插件不增加服务器槽位。0.4.0 更新了客户端，已有 0.3.0 服务端的服主无需更换 SMX。
 
-1. 独立服务器需要 SourceMod 和 SDKTools，本次使用 SourceMod 1.12。把服务端包中的 `left4dead2` 文件夹合并到服务器根目录。确认 `left4dead2/addons/sourcemod/plugins/srcstats.smx` 存在。
-2. 在战役开始前重启服务器，或运行 `sm plugins load srcstats` 后从第一章开局。首次运行会生成 `left4dead2/cfg/sourcemod/srcstats.cfg`。
-3. 在服务器控制台运行 `sm plugins info srcstats`。有幸存者后用 `sm_srcstats_snapshot` 主动发布。`verified=1 rows=31` 表示服务端成功写入并读回 31 行。客户端开启日志后可在片尾查看 `server rows matched=...`，确认收到并匹配了多少人。
+1. 独立服务器需要 SourceMod 和 SDKTools，本次使用 SourceMod 1.12。把服务端包中的 `left4dead2` 文件夹合并到服务器根目录。确认 `left4dead2/addons/sourcemod/plugins/endstats.smx` 存在。
+2. 在战役开始前重启服务器，或运行 `sm plugins load endstats` 后从第一章开局。首次运行会生成 `left4dead2/cfg/sourcemod/endstats.cfg`。
+3. 在服务器控制台运行 `sm plugins info endstats`。有幸存者后用 `sm_endstats_snapshot` 主动发布。`verified=1 rows=31` 表示服务端成功写入并读回 31 行。客户端开启日志后可在片尾查看 `server rows matched=...`，确认收到并匹配了多少人。
 
-`sm_srcstats_enable 1` 控制发布，设为 `0` 会清空本轮已发布数据，内存采样继续。`sm_srcstats_debug 0` 默认关闭自动输出，设为 `1` 后在服务器控制台打印行数、字节数和回读结果。数据只经当前游戏服务器的 InfoPanel 字符串表同步，服务端没有外部数据库。
+`sm_endstats_enable 1` 控制发布，设为 `0` 会清空本轮已发布数据，内存采样继续。`sm_endstats_debug 0` 默认关闭自动输出，设为 `1` 后在服务器控制台打印行数、字节数和回读结果。数据只经当前游戏服务器的 InfoPanel 字符串表同步，服务端没有外部数据库。
 
 ## 常见问题
 
 **左上角没有按键提示怎么办？** 确认当前是合作战役结算，检查 DLL 路径和游戏版本。如果需要排查，设置 `Log=1` 后重启。日志出现 `review ready` 表示查看界面已初始化。只有启动记录时，请确认已进入片尾。在线查看时先关掉菜单、聊天输入框和控制台，再试 E。
 
-**想恢复原版怎么办？** 关闭游戏，移出 `l4n_srcstats.dll` 后重启。服主可移出对应的 SMX 后重启服务器。历史记录可以保留。
+**想恢复原版怎么办？** 关闭游戏，移出 `l4n_endstats.dll` 后重启。服主可移出对应的 SMX 后重启服务器。历史记录可以保留。
 
 ## 显示与统计范围
 
@@ -85,7 +85,7 @@ UseServerStats=1
 
 ## 构建与验证
 
-`client/` 包含 C++ 源码、测试、INI 和 Microsoft Detours 许可证。`server/scripting/srcstats.sp` 是服务端入口。`server/tests/` 只用于隔离测试服。源码仓库不跟踪 `Release/` 和构建目录。
+`client/` 包含 C++ 源码、测试、INI 和 Microsoft Detours 许可证。`server/scripting/endstats.sp` 是服务端入口。`server/tests/` 只用于隔离测试服。源码仓库不跟踪 `Release/` 和构建目录。
 
 在项目根目录使用支持 Win32 的 MSVC、Windows SDK 和 CMake。把下方的编译器路径换成本机 SourceMod 的 `scripting/spcomp64.exe`，同级应有 `include` 文件夹。
 
@@ -98,6 +98,6 @@ cmake --build build-32 --config Release --target archives
 & ./Release/validation/test-release.ps1
 ```
 
-`archives` 目标在 `Release/` 下生成可分别解压到游戏和服务器根目录的安装包。省略 `-DSPCOMP` 时 CMake 尝试从 PATH 查找，找不到则只构建客户端。也可用 SourceMod 自带编译器单独编译 `server/scripting/srcstats.sp`。
+`archives` 目标在 `Release/` 下生成可分别解压到游戏和服务器根目录的安装包。省略 `-DSPCOMP` 时 CMake 尝试从 PATH 查找，找不到则只构建客户端。也可用 SourceMod 自带编译器单独编译 `server/scripting/endstats.sp`。
 
 当前接受的 `client.dll` SHA-256 为 `4d01ed9fb856d57ce549b8587c386f361083ee581b001295fac0eff4c835d52d`。版本或目标代码不匹配时插件停用。详见[技术说明](docs/ABI.md)和[测试范围及联机复核方法](docs/VALIDATION.md)。

@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <string>
-#include "srcstats/core.h"
+#include "endstats/core.h"
 namespace native {
 struct Game {
     std::uintptr_t base = 0;
